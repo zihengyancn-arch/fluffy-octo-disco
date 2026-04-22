@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>   
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>唱歌尺子 | The Singing Ruler</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+MathJax = {
+  tex: {inlineMath:[['$','$'],['\\(','\\)']]},
+  options: {skipHtmlTags:['script','noscript','style','textarea']},
+  startup: {ready() { MathJax.startup.defaultReady(); }}
+};
+</script>
+<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>
+:root{
+  --bg:#fafafa;
+  --accent:#1a3a6b;
+  --accent2:#2e5fa3;
+  --gold:#8b6914;
+  --text:#1a1a2e;
+  --muted:#5a6a7a;
+  --border:#d0d8e4;
+  --card:#ffffff;
+  --rule:#c8d0dc;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;}
+body{font-family:'Noto Sans SC','Inter',serif;background:var(--bg);color:var(--text);}
+
+/* 顶部进度条 */
+#progress{position:fixed;top:0;left:0;height:2px;background:var(--accent);transition:width .4s ease;z-index:999;}
+
+/* 幻灯片容器 */
+.deck{width:100%;height:100vh;position:relative;}
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:36px clamp(40px,5vw,120px) 56px;
+  opacity:0;pointer-events:none;
+  transform:translateY(16px);
+  transition:opacity .35s ease,transform .35s ease;
+  overflow-y:auto;
+  background:#fafafa;
+}
+.slide.active{opacity:1;pointer-events:all;transform:translateY(0);}
+.slide.exit{opacity:0;transform:translateY(-16px);}
+
+/* 封面页 */
+.slide-cover{
+  background:linear-gradient(160deg,#f0f4fb 0%,#fafafa 60%);
+  border-top:4px solid var(--accent);
+}
+
+/* 页码角标 */
+.page-num{
+  position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+  font-size:18px;color:var(--muted);
+  font-family:'Inter',sans-serif;
+  letter-spacing:.5px;
+  pointer-events:none;
+  z-index:10;
+}
+
+/* 封面标题 */
+.cv-title{
+  font-size:68px;font-weight:700;letter-spacing:2px;
+  color:var(--accent);
+  margin-bottom:10px;
+  font-family:'Noto Sans SC',sans-serif;
+}
+.cv-sub{font-size:20px;color:var(--muted);font-weight:400;letter-spacing:5px;margin-bottom:32px;text-transform:uppercase;}
+.cv-authors{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:32px;}
+.author{
+  background:#f0f4fb;border:1px solid var(--border);
+  padding:7px 18px;border-radius:3px;
+  font-size:16px;color:var(--text);
+}
+.cv-img{max-height:150px;border-radius:4px;opacity:.92;border:1px solid var(--border);}
+
+/* 章节大号背景数字 */
+.sec-num{
+  font-size:120px;font-weight:700;
+  color:rgba(26,58,107,.04);
+  position:absolute;top:10px;right:50px;
+  line-height:1;pointer-events:none;
+  font-family:'Inter',sans-serif;
+  letter-spacing:-4px;
+}
+
+/* 页面标题区 */
+.sh{width:100%;margin-bottom:20px;}
+.sh-tag{
+  font-size:12px;color:var(--accent2);
+  letter-spacing:3px;text-transform:uppercase;
+  margin-bottom:5px;font-family:'Inter',sans-serif;
+}
+.sh-title{
+  font-size:38px;font-weight:700;color:var(--accent);
+  line-height:1.2;font-family:'Noto Sans SC',sans-serif;
+}
+.sh-en{font-size:15px;color:var(--muted);font-weight:400;margin-top:4px;letter-spacing:.5px;}
+.divider{
+  width:40px;height:2px;
+  background:var(--accent);
+  margin-top:10px;
+}
+
+/* 内容卡片 */
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-left:3px solid var(--accent);
+  border-radius:3px;
+  padding:20px 26px;
+  margin-bottom:14px;
+  width:100%;
+}
+.card-t{
+  font-size:16px;font-weight:600;
+  color:var(--accent);
+  margin-bottom:10px;
+  display:flex;align-items:center;gap:6px;
+  font-family:'Noto Sans SC',sans-serif;
+}
+.card-t::before{content:'';width:0;}
+.card p,.card li{font-size:16px;line-height:1.9;color:var(--text);}
+
+/* 双栏布局 */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px;width:100%;}
+
+/* 图片容器 */
+.img-c{display:flex;justify-content:center;width:100%;margin:10px 0;}
+.img-c img,.slide-img{
+  max-width:100%;max-height:400px;
+  border-radius:3px;
+  border:1px solid var(--border);
+  object-fit:contain;
+}
+
+/* 公式高亮框 */
+.fbox{
+  background:#f5f8ff;
+  border:1px solid #c5d3ea;
+  border-left:3px solid var(--accent);
+  border-radius:3px;
+  padding:16px 24px;
+  margin:10px 0;
+  text-align:center;
+}
+
+/* 滚动容器 */
+.sc{width:100%;max-width:min(1400px,90vw);margin-left:auto;margin-right:auto;overflow-y:auto;max-height:calc(100vh - 100px);padding-right:6px;}
+.sc::-webkit-scrollbar{width:3px;}
+.sc::-webkit-scrollbar-thumb{background:var(--rule);border-radius:2px;}
+
+/* 列表 */
+ul.sl{list-style:none;padding:0;}
+ul.sl li{padding:6px 0 6px 18px;position:relative;font-size:22px;line-height:2.2;}
+ul.sl li::before{content:'·';position:absolute;left:2px;color:var(--accent);font-size:20px;line-height:1.4;}
+
+/* 目录网格 */
+.toc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;width:100%;}
+.toc-item{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:3px;
+  padding:20px 22px;
+  display:flex;align-items:center;gap:14px;
+  transition:all .15s;cursor:pointer;
+}
+.toc-item:hover{border-color:var(--accent);background:#f0f4fb;}
+.toc-n{
+  font-size:28px;font-weight:700;
+  color:var(--accent);opacity:.3;
+  font-family:'Inter',sans-serif;min-width:38px;
+}
+.toc-name{font-size:16px;font-weight:600;color:var(--text);}
+.toc-en{font-size:13px;color:var(--muted);margin-top:3px;}
+
+/* 致谢页 */
+.thanks-t{
+  font-size:60px;font-weight:700;
+  color:var(--accent);
+  font-family:'Noto Sans SC',sans-serif;
+}
+
+/* 标签 */
+.tag{
+  display:inline-block;
+  background:#eef2fb;
+  border:1px solid #c5d3ea;
+  color:var(--accent2);
+  font-size:14px;padding:4px 12px;
+  border-radius:2px;margin:4px;
+}
+
+/* 校徽 */
+.whu-logo{position:absolute;top:18px;left:22px;width:64px;height:64px;object-fit:contain;opacity:1;z-index:10;pointer-events:none;}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div class="deck" id="deck">
+
+<!-- s0: Cover -->
+<div class="slide slide-cover active" id="s0">
+  <div style="text-align:center;display:flex;flex-direction:column;align-items:center;">
+    <div class="cv-title">唱歌尺子</div>
+    <div class="cv-sub">THE SINGING RULER</div>
+    <div class="cv-authors">
+      <span class="author">康城恺</span><span class="author">黄品涵</span><span class="author">薛浩</span>
+      <span class="author">杨思涵</span><span class="author">闫子恒</span>
+    </div>
+    </div>
+</div>
+
+<!-- s_combo: 三种振动综合展示 -->
+<div class="slide" id="s_combo" style="padding:14px clamp(20px,4vw,80px) 14px;justify-content:flex-start;overflow:hidden;">
+  <!-- compact header -->
+  <div style="width:100%;flex-shrink:0;margin-bottom:6px;">
+    <div style="font-size:10px;color:var(--accent2);letter-spacing:3px;text-transform:uppercase;margin-bottom:2px;font-family:'Inter',sans-serif;">SIMULATION OVERVIEW</div>
+    <div style="font-size:24px;font-weight:700;color:var(--accent);font-family:'Noto Sans SC',sans-serif;line-height:1.2;">三种振动模式综合展示</div>
+    <div style="width:36px;height:2px;background:var(--accent);margin-top:6px;"></div>
+  </div>
+  <!-- mode indicator -->
+  <div style="width:100%;display:flex;align-items:center;gap:10px;flex-shrink:0;margin-bottom:6px;">
+    <div id="combo-mode-label" style="font-size:15px;font-weight:700;color:var(--accent);min-width:80px;">一阶模态</div>
+    <div style="flex:1;height:3px;background:var(--border);border-radius:2px;overflow:hidden;">
+      <div id="combo-prog" style="height:100%;background:var(--accent);width:0%;border-radius:2px;"></div>
+    </div>
+    <div style="display:flex;gap:5px;">
+      <div id="cdot-0" style="width:8px;height:8px;border-radius:50%;background:var(--accent);transition:background .3s;"></div>
+      <div id="cdot-1" style="width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s;"></div>
+      <div id="cdot-2" style="width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s;"></div>
+      <div id="cdot-3" style="width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s;"></div>
+    </div>
+  </div>
+  <!-- three rows — flex:1 fills remaining height equally -->
+  <div style="width:100%;flex:1;display:flex;flex-direction:column;gap:6px;min-height:0;">
+    <div style="flex:1;display:flex;align-items:stretch;gap:8px;min-height:0;">
+      <div style="width:64px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;"><div style="font-size:12px;font-weight:600;color:var(--accent);">横向弯曲</div><div style="font-size:10px;color:var(--muted);">Bending</div></div>
+      <div style="flex:2;min-width:0;min-height:0;"><canvas id="combo-bend-c" width="480" height="120" style="width:100%;height:100%;display:block;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;"></canvas></div>
+      <div style="flex:1;min-width:0;min-height:0;"><canvas id="combo-bend-w" width="200" height="120" style="width:100%;height:100%;display:block;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;"></canvas></div>
+    </div>
+    <div style="flex:1;display:flex;align-items:stretch;gap:8px;min-height:0;">
+      <div style="width:64px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;"><div style="font-size:12px;font-weight:600;color:var(--accent);">扭转振动</div><div style="font-size:10px;color:var(--muted);">Torsion</div></div>
+      <div style="flex:2;min-width:0;min-height:0;"><canvas id="combo-tor-c" width="480" height="120" style="width:100%;height:100%;display:block;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;"></canvas></div>
+      <div style="flex:1;min-width:0;min-height:0;"><canvas id="combo-tor-w" width="200" height="120" style="width:100%;height:100%;display:block;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;"></canvas></div>
+    </div>
+    <div style="flex:1;display:flex;align-items:stretch;gap:8px;min-height:0;">
+      <div style="width:64px;flex-shrink:0;display:flex;flex-direction:column;justify-content:center;"><div style="font-size:12px;font-weight:600;color:var(--accent);">纵向伸缩</div><div style="font-size:10px;color:var(--muted);">Axial</div></div>
+      <div style="flex:2;min-width:0;min-height:0;"><canvas id="combo-ax-c" width="480" height="120" style="width:100%;height:100%;display:block;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;"></canvas></div>
+      <div style="flex:1;min-width:0;min-height:0;"><canvas id="combo-ax-w" width="200" height="120" style="width:100%;height:100%;display:block;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:8px;"></canvas></div>
+    </div>
+  </div>
+  <!-- info bar -->
+  <div style="flex-shrink:0;margin-top:5px;background:#f5f8ff;border:1px solid #c5d3ea;border-left:3px solid var(--accent);border-radius:3px;padding:3px 12px;">
+    <span id="combo-info" style="color:var(--accent);font-size:11px;">自动循环 · 一阶 → 二阶 → 三阶 → 叠加 · L = 20 cm · ζ = 0.02</span>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ===== Physics =====
+  const E=2.5e9,rho=1200,b=0.030,h=0.001;
+  const II=b*Math.pow(h,3)/12,Ac=b*h;
+  const betaN=[1.8751,4.6941,7.8548];
+  const sigmas=betaN.map(bv=>(Math.cosh(bv)+Math.cos(bv))/(Math.sinh(bv)+Math.sin(bv)));
+  const nu=0.3,G=E/(2*(1+nu));
+  const Jt=b*h*h*h/3,Ip=b*h*(b*b+h*h)/12;
+  const cTor=Math.sqrt(G*Jt/(rho*Ip));
+  const cAx=Math.sqrt(E/rho);
+  const modeColors=['#c0392b','#1a3a6b','#27ae60'];
+
+  const CL=0.20,ZETA=0.01;
+  const BAMP=0.010,TAMP=40*Math.PI/180,AAMP=0.010,SSCALE=8;
+
+  const MODES=[1,2,3,'s'];
+  const MNAMES=['一阶模态','二阶模态','三阶模态','叠加模态'];
+  const MDUR=4500;
+
+  let mIdx=0,running=false,rafId=null;
+  let bT=0,tT=0,aT=0;
+  let bW=[],tW=[],aW=[];
+  let mWall=null,lastWall=null;
+
+  // ===== Bending =====
+  function bFreq(n){return Math.pow(betaN[n]/CL,2)*Math.sqrt(E*II/(rho*Ac))/(2*Math.PI);}
+  function bRaw(x,n){const k=betaN[n]/CL,kx=k*x,s=sigmas[n];return(Math.cosh(kx)-Math.cos(kx))-s*(Math.sinh(kx)-Math.sin(kx));}
+  function bNorm(x,n){return bRaw(x,n)/bRaw(CL,n);}
+  function bAmps(m){if(m!=='s')return betaN.map((_,n)=>n===m-1?BAMP:0);return[BAMP,BAMP*0.3,BAMP*0.1];}
+
+  function drawBend(m,t){
+    const cv=document.getElementById('combo-bend-c');
+    const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    _grid(ctx,W,H);
+    const bx=55,bLen=W-80,midY=H/2;
+    ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255,255,255,0.1)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(bx,midY);ctx.lineTo(bx+bLen,midY);ctx.stroke();ctx.setLineDash([]);
+    _wall(ctx,bx,midY,36);
+    const amps=bAmps(m);
+    const maxA=Math.max(...amps.map(Math.abs),1e-9);
+    const scale=(H*0.40)/maxA;
+    const N=80;
+    let tipDisp=0;
+    if(m!=='s'){
+      const n=m-1,f=bFreq(n),omega=2*Math.PI*f;
+      const decay=Math.exp(-ZETA*omega*t);
+      const disp=amps[n]*decay*Math.cos(omega*t);
+      ctx.beginPath();ctx.strokeStyle=modeColors[n];ctx.lineWidth=2.5;
+      ctx.shadowColor=modeColors[n];ctx.shadowBlur=6;
+      for(let i=0;i<=N;i++){const xi=(i/N)*CL,px=bx+(xi/CL)*bLen,py=midY-disp*bNorm(xi,n)*scale;i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+      ctx.stroke();ctx.shadowBlur=0;
+      tipDisp=disp;
+      ctx.beginPath();ctx.arc(bx+bLen,midY-tipDisp*scale,4,0,2*Math.PI);ctx.fillStyle=modeColors[n];ctx.fill();
+    } else {
+      let total=new Array(N+1).fill(0);
+      betaN.forEach((_,n)=>{
+        const f=bFreq(n),omega=2*Math.PI*f,decay=Math.exp(-ZETA*omega*t),disp=amps[n]*decay*Math.cos(omega*t);
+        ctx.beginPath();ctx.strokeStyle=modeColors[n]+'55';ctx.lineWidth=1.5;
+        for(let i=0;i<=N;i++){const xi=(i/N)*CL,px=bx+(xi/CL)*bLen,py=midY-disp*bNorm(xi,n)*scale;i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);total[i]+=disp*bNorm(xi,n);}
+        ctx.stroke();
+      });
+      ctx.beginPath();ctx.strokeStyle='#f39c12';ctx.lineWidth=2.5;ctx.shadowColor='#f39c12';ctx.shadowBlur=5;
+      for(let i=0;i<=N;i++){const px=bx+(i/N)*bLen,py=midY-total[i]*scale;i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+      ctx.stroke();ctx.shadowBlur=0;
+      tipDisp=total[N];
+      ctx.beginPath();ctx.arc(bx+bLen,midY-tipDisp*scale,4,0,2*Math.PI);ctx.fillStyle='#f39c12';ctx.fill();
+    }
+    ctx.fillStyle='rgba(120,144,156,0.7)';ctx.font='9px Inter,sans-serif';ctx.fillText('固定端',3,midY-34);
+    return tipDisp;
+  }
+
+  // ===== Torsion =====
+  function tFreq(n){return(2*n-1)*cTor/(4*CL);}
+  function tShape(x,n){return Math.sin((2*n-1)*Math.PI*x/(2*CL));}
+  function tAmps(m){if(m!=='s')return[0,1,2].map(n=>n===m-1?TAMP:0);return[TAMP,TAMP*0.4,TAMP*0.15];}
+
+  function drawTor(m,t){
+    const cv=document.getElementById('combo-tor-c');
+    const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    _grid(ctx,W,H);
+    const bx=55,bLen=W-80,midY=H/2;
+    const HW=30,HT=8,al=25*Math.PI/180;
+    _wall(ctx,bx,midY,36);
+    const amps=tAmps(m);
+    const N=60;
+    const topX=[],topY=[],botX=[],botY=[];
+    let tipTheta=0;
+    for(let i=0;i<=N;i++){
+      const xi=(i/N)*CL,px=bx+(xi/CL)*bLen;
+      let theta=0;
+      if(m!=='s'){const n=m-1,f=tFreq(n+1),omega=2*Math.PI*f;theta=amps[n]*Math.exp(-ZETA*omega*t)*Math.cos(omega*t)*tShape(xi,n+1);}
+      else{for(let n=0;n<3;n++){const f=tFreq(n+1),omega=2*Math.PI*f;theta+=amps[n]*Math.exp(-ZETA*omega*t)*Math.cos(omega*t)*tShape(xi,n+1);}}
+      if(i===N)tipTheta=theta;
+      topX.push(px+HW*Math.cos(theta)*Math.cos(al));
+      topY.push(midY-HW*Math.cos(theta)*Math.sin(al)-HT*Math.sin(theta));
+      botX.push(px-HW*Math.cos(theta)*Math.cos(al));
+      botY.push(midY+HW*Math.cos(theta)*Math.sin(al)+HT*Math.sin(theta));
+    }
+    const col=m==='s'?'#f39c12':modeColors[m-1];
+    for(let i=0;i<N;i++){ctx.beginPath();ctx.moveTo(topX[i],topY[i]);ctx.lineTo(topX[i+1],topY[i+1]);ctx.lineTo(botX[i+1],botY[i+1]);ctx.lineTo(botX[i],botY[i]);ctx.closePath();ctx.fillStyle=col+'22';ctx.fill();}
+    ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.shadowColor=col;ctx.shadowBlur=5;
+    topX.forEach((x,i)=>i===0?ctx.moveTo(x,topY[i]):ctx.lineTo(x,topY[i]));ctx.stroke();
+    ctx.beginPath();ctx.strokeStyle=col+'99';ctx.lineWidth=1.5;ctx.shadowBlur=0;
+    botX.forEach((x,i)=>i===0?ctx.moveTo(x,botY[i]):ctx.lineTo(x,botY[i]));ctx.stroke();
+    ctx.strokeStyle=col+'66';ctx.lineWidth=1;
+    for(let i=0;i<=N;i+=8){ctx.beginPath();ctx.moveTo(topX[i],topY[i]);ctx.lineTo(botX[i],botY[i]);ctx.stroke();}
+    ctx.beginPath();ctx.arc(topX[N],topY[N],4,0,2*Math.PI);ctx.fillStyle=col;ctx.fill();
+    ctx.fillStyle='rgba(120,144,156,0.7)';ctx.font='9px Inter,sans-serif';ctx.fillText('固定端',3,midY-34);
+    return tipTheta;
+  }
+
+  // ===== Axial =====
+  function aFreq(n){return(2*n-1)*cAx/(4*CL);}
+  function aShape(x,n){return Math.sin((2*n-1)*Math.PI*x/(2*CL));}
+  function aStrain(x,n){return(2*n-1)*Math.PI/(2*CL)*Math.cos((2*n-1)*Math.PI*x/(2*CL));}
+  function aAmps(m){if(m!=='s')return[0,1,2].map(n=>n===m-1?AAMP:0);return[AAMP,AAMP*0.5,AAMP*0.25];}
+  function sColor(s,maxS){const t=Math.max(-1,Math.min(1,s/maxS));if(t>=0){const r=Math.round(200*(1-t)+200*t),g=Math.round(200*(1-t)+70*t),b=Math.round(200*(1-t)+70*t);return`rgba(${r},${g},${b},${(0.38+0.27*t).toFixed(2)})`;}else{const u=-t;const r=Math.round(200*(1-u)+70*u),g=Math.round(200*(1-u)+70*u),b=Math.round(200*(1-u)+200*u);return`rgba(${r},${g},${b},${(0.38+0.27*u).toFixed(2)})`;}}
+
+  function drawAx(m,t){
+    const cv=document.getElementById('combo-ax-c');
+    const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    _grid(ctx,W,H);
+    const bx=55,bLen=W-80,midY=H/2,rH=28;
+    _wall(ctx,bx,midY,36);
+    const amps=aAmps(m);
+    const N=80;
+    const uArr=[],sArr=[];
+    for(let i=0;i<=N;i++){
+      const xi=(i/N)*CL;let u=0,eps=0;
+      if(m!=='s'){const n=m-1,f=aFreq(n+1),omega=2*Math.PI*f,decay=Math.exp(-ZETA*omega*t),c=decay*Math.cos(omega*t);u=amps[n]*c*aShape(xi,n+1);eps=amps[n]*c*aStrain(xi,n+1);}
+      else{for(let n=0;n<3;n++){const f=aFreq(n+1),omega=2*Math.PI*f,decay=Math.exp(-ZETA*omega*t),c=decay*Math.cos(omega*t);u+=amps[n]*c*aShape(xi,n+1);eps+=amps[n]*c*aStrain(xi,n+1);}}
+      uArr.push(u);sArr.push(eps);
+    }
+    const maxS=Math.max(...sArr.map(Math.abs),1e-12)*SSCALE;
+    const dsc=bLen/CL;
+    for(let i=0;i<N;i++){
+      const px0=bx+(i/N)*CL*dsc+uArr[i]*dsc,px1=bx+((i+1)/N)*CL*dsc+uArr[i+1]*dsc;
+      const eps=(sArr[i]+sArr[i+1])/2;
+      ctx.fillStyle=sColor(eps*SSCALE,maxS);ctx.fillRect(px0,midY-rH/2,px1-px0+0.5,rH);
+    }
+    ctx.strokeStyle='rgba(26,58,107,0.45)';ctx.lineWidth=1.5;
+    ctx.strokeRect(bx+uArr[0]*dsc,midY-rH/2,(bx+CL*dsc+uArr[N]*dsc)-(bx+uArr[0]*dsc),rH);
+    const lgX=W-52,lgY=6,lgW=44,lgH=8;
+    const grad=ctx.createLinearGradient(lgX,0,lgX+lgW,0);
+    grad.addColorStop(0,'rgba(70,70,200,0.65)');grad.addColorStop(0.5,'rgba(200,200,200,0.4)');grad.addColorStop(1,'rgba(200,70,70,0.65)');
+    ctx.fillStyle=grad;ctx.fillRect(lgX,lgY,lgW,lgH);
+    ctx.fillStyle='rgba(120,144,156,0.8)';ctx.font='8px Inter,sans-serif';ctx.fillText('压',lgX-10,lgY+8);ctx.fillText('拉',lgX+lgW+2,lgY+8);
+    ctx.fillStyle='rgba(120,144,156,0.7)';ctx.font='9px Inter,sans-serif';ctx.fillText('固定端',3,midY-rH/2-4);
+    return uArr[N];
+  }
+
+  // ===== Wave canvas =====
+  function drawWave(id,wArr,col){
+    const cv=document.getElementById(id);
+    const ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+    ctx.clearRect(0,0,W,H);_grid(ctx,W,H);
+    ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(255,255,255,0.12)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();ctx.setLineDash([]);
+    if(wArr.length<2)return;
+    const maxA=Math.max(...wArr.map(Math.abs),1e-9),sc=(H*0.42)/maxA;
+    ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.shadowColor=col;ctx.shadowBlur=4;
+    wArr.forEach((v,i)=>{const px=(i/(wArr.length-1))*W,py=H/2-v*sc;i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);});
+    ctx.stroke();ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(120,144,156,0.7)';ctx.font='9px Inter,sans-serif';ctx.fillText('时间 →',W-42,H-3);
+  }
+
+  // ===== Helpers =====
+  function _grid(ctx,W,H){ctx.strokeStyle='rgba(26,58,107,0.06)';ctx.lineWidth=1;for(let y=0;y<=H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}for(let x=0;x<=W;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}}
+  function _wall(ctx,bx,midY,h2){ctx.fillStyle='rgba(79,195,247,0.15)';ctx.fillRect(0,midY-h2,bx,h2*2);ctx.strokeStyle='var(--accent)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx,midY-h2);ctx.lineTo(bx,midY+h2);ctx.stroke();ctx.strokeStyle='rgba(79,195,247,0.3)';ctx.lineWidth=1;for(let yy=midY-h2;yy<=midY+h2;yy+=10){ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(bx-2,yy+8);ctx.stroke();}}
+
+  function updateUI(){
+    const m=MODES[mIdx];
+    document.getElementById('combo-mode-label').textContent=MNAMES[mIdx];
+    for(let i=0;i<4;i++){
+      const d=document.getElementById('cdot-'+i);
+      d.style.background=i===mIdx?'var(--accent)':'var(--border)';
+    }
+    const col=m==='s'?'#f39c12':modeColors[m-1];
+    document.getElementById('combo-mode-label').style.color=col;
+  }
+
+  function resetWaves(){bW=[];tW=[];aW=[];}
+
+  function start(){
+    if(running)return;
+    running=true;mIdx=0;bT=0;tT=0;aT=0;resetWaves();mWall=null;lastWall=null;
+    updateUI();
+    function frame(ts){
+      if(!running)return;
+      if(lastWall===null)lastWall=ts;
+      if(mWall===null)mWall=ts;
+      const dt=(ts-lastWall)/1000;lastWall=ts;
+      // mode cycling
+      if(ts-mWall>=MDUR){
+        mIdx=(mIdx+1)%4;mWall=ts;bT=0;tT=0;aT=0;resetWaves();updateUI();
+      }
+      const prog=Math.min((ts-mWall)/MDUR,1)*100;
+      document.getElementById('combo-prog').style.width=prog+'%';
+      bT+=dt*0.1;tT+=dt*0.03;aT+=dt*0.0002;
+      const m=MODES[mIdx];
+      const col=m==='s'?'#f39c12':modeColors[m-1];
+      const bTip=drawBend(m,bT);bW.push(bTip);if(bW.length>280)bW.shift();drawWave('combo-bend-w',bW,col);
+      const tTip=drawTor(m,tT);tW.push(tTip);if(tW.length>280)tW.shift();drawWave('combo-tor-w',tW,col);
+      const aTip=drawAx(m,aT);aW.push(aTip);if(aW.length>280)aW.shift();drawWave('combo-ax-w',aW,col);
+      rafId=requestAnimationFrame(frame);
+    }
+    rafId=requestAnimationFrame(frame);
+  }
+
+  function stop(){running=false;if(rafId)cancelAnimationFrame(rafId);}
+
+  // Watch for slide activation
+  const slide=document.getElementById('s_combo');
+  new MutationObserver(()=>{
+    if(slide.classList.contains('active'))start();else stop();
+  }).observe(slide,{attributes:true,attributeFilter:['class']});
+})();
+</script>
+
+<!-- s1: 目录 -->
+<div class="slide" id="s1">
+  <div class="sec-num">00</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">CONTENTS</div><div class="sh-title">目录</div><div class="divider"></div></div>
+    <div class="toc-grid">
+      <div class="toc-item"><div class="toc-n">01</div><div><div class="toc-name">问题简介</div><div class="toc-en">Problem Description</div></div></div>
+      <div class="toc-item"><div class="toc-n">02</div><div><div class="toc-name">预实验探究</div><div class="toc-en">Pre-experimental</div></div></div>
+      <div class="toc-item"><div class="toc-n">03</div><div><div class="toc-name">理论建模</div><div class="toc-en">Theoretical Analysis</div></div></div>
+      <div class="toc-item"><div class="toc-n">04</div><div><div class="toc-name">正式实验</div><div class="toc-en">Formal Experiment</div></div></div>
+      <div class="toc-item"><div class="toc-n">05</div><div><div class="toc-name">结果与结论</div><div class="toc-en">Results &amp; Conclusion</div></div></div>
+      <div class="toc-item"><div class="toc-n">06</div><div><div class="toc-name">偏差分析</div><div class="toc-en">Deviation Analysis</div></div></div>
+      <div class="toc-item"><div class="toc-n">07</div><div><div class="toc-name">延申探究</div><div class="toc-en">Extended Exploration</div></div></div>
+      <div class="toc-item"><div class="toc-n">08</div><div><div class="toc-name">总结</div><div class="toc-en">Conclusion</div></div></div>
+      <div class="toc-item"><div class="toc-n">09</div><div><div class="toc-name">引用文献</div><div class="toc-en">References</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- s2: 问题简介 -->
+<div class="slide" id="s2">
+  <div class="sec-num">01</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">01 · PROBLEM DESCRIPTION</div><div class="sh-title">问题简介</div><div class="sh-en">The Singing Ruler</div><div class="divider"></div></div>
+    <div class="card" style="margin-bottom:24px;">
+      <div class="card-t" style="font-size:22px;">问题描述</div>
+      <p style="font-size:26px;line-height:2.2;">当一把尺子<strong>一端固定</strong>并冲击另一端，它会振动并发出特定的声音。研究这种声音如何取决于相关参数。</p>
+    </div>
+    <div class="card">
+      <div class="card-t" style="font-size:22px;">Problem Statement</div>
+      <p style="font-size:24px;line-height:2.2;">When a ruler is <strong>clamped at one end</strong> and struck, it oscillates and emits a characteristic sound. Investigate how the sound depends on relevant parameters.</p>
+    </div>
+  </div>
+</div>
+
+<!-- s3: 预实验 -->
+<div class="slide" id="s3">
+  <div class="sec-num">02</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">02 · PRE-EXPERIMENTAL</div><div class="sh-title">预实验探究</div><div class="divider"></div></div>
+    <div class="two-col">
+      <div>
+        <div class="card"><div class="card-t" style="font-size:22px;">实验观察</div><ul class="sl" style="font-size:22px;line-height:2.2;"><li>不断换用更紧的方式固定尺子的一端</li><li>发现发声声调提高，并且有最高极限</li><li>接下来分析绝对紧固的理想模型</li></ul></div>
+        <div class="card"><div class="card-t" style="font-size:22px;">边界条件定义</div><p style="font-size:22px;line-height:2.2;">连接边界处位移始终绝对为 0，这种边界固定紧固程度称为<span style="color:var(--accent);font-weight:600;">绝对禁锢</span>。</p></div>
+      </div>
+      <div class="img-c" style="align-items:center;"><img src="images/pre .png" class="slide-img" alt="pre-experiment"></div>
+    </div>
+  </div>
+</div>
+
+<!-- s4: 理论建模 1.1 基本假设 -->
+<div class="slide" id="s4">
+  <div class="sec-num">03</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">03 · THEORETICAL ANALYSIS</div><div class="sh-title">理论建模 · 基本假设与参数定义</div><div class="divider"></div></div>
+    <div>
+        <div class="card"><div class="card-t">基本假设</div><ul class="sl" style="font-size:19px;">
+          <li>尺子为理想均匀柱状弹性直杆，满足线弹性假设</li>
+          <li>忽略重力、内阻尼及空气阻力</li>
+          <li>小变形假设下，弯曲曲率取泰勒展开零阶近似：$\kappa \approx y''$</li>
+          <li>边界条件：一端完全固定，另一端完全自由</li>
+        </ul></div>
+        <div class="card"><div class="card-t">物理参数定义</div><ul class="sl" style="font-size:19px;">
+          <li>弹性杆长度 $l$，材料密度 $\rho$</li>
+          <li>横截面面积 $S$，截面惯性矩 $I$</li>
+          <li>杨氏模量 $E$</li>
+          <li>横向振动位移函数 $y(x,t)$</li>
+        </ul></div>
+      </div>
+  </div>
+</div>
+
+<!-- s5: 理论建模 1.2 核心模型 -->
+<div class="slide" id="s5">
+  <div class="sec-num">03</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">03 · THEORETICAL ANALYSIS</div><div class="sh-title">理论建模 · 核心模型</div><div class="divider"></div></div>
+    <div class="card"><div class="card-t">问题设置</div><p style="font-size:24px;line-height:2.1;">考虑一端固定、一端自由的弹性梁，在自由端赋予初始位移 $y_0$ 后释放，梁将做自由横向振动。</p></div>
+    <div class="two-col">
+      <div>
+        <div class="card"><div class="card-t">弯矩公式（欧拉-伯努利梁）</div><div class="fbox">$$M(x,t) = EI\frac{\partial^2 y}{\partial x^2}$$</div></div>
+        <div class="card"><div class="card-t">剪力公式</div><div class="fbox">$$Q(x,t) = -\frac{\partial M}{\partial x} = -EI\frac{\partial^3 y}{\partial x^3}$$</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <img src="images/bent_rod.png" class="slide-img" alt="beam diagram">
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- s6: 理论建模 1.3 弯矩推导 -->
+<div class="slide" id="s6">
+  <div class="sec-num">03</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">03 · THEORETICAL ANALYSIS</div><div class="sh-title">理论建模 · 弯矩推导</div><div class="divider"></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto;gap:16px;width:100%;">
+      <div class="card" style="grid-column:1;grid-row:1;"><div class="card-t">微段分析</div><ul class="sl" style="font-size:18px;">
+          <li>微段弧长：$ds \approx (R+y)$</li>
+          <li>弦长变化：$\Delta S = y$</li>
+          <li>小振动近似曲率：$\kappa \approx \dfrac{\partial^2 y}{\partial x^2}$</li>
+          <li>应变：$\varepsilon = \dfrac{\Delta S}{R\theta} = \dfrac{y}{R}$</li>
+        </ul></div>
+      <div style="grid-column:2;grid-row:1;display:flex;justify-content:center;align-items:flex-start;">
+        <img src="images/fbde.png" class="slide-img" alt="derivation" style="max-height:320px;">
+      </div>
+      <div class="card" style="grid-column:1;grid-row:2;">
+        <div class="fbox" style="font-size:17px;">$$dM = dF \cdot y = E\frac{y^2}{R}\,dA$$</div>
+      </div>
+      <div class="card" style="grid-column:2;grid-row:2;">
+        <div class="fbox" style="font-size:17px;">$$M = \frac{E}{R}\int y^2\,dA = \frac{EI}{R},\quad I=\int y^2\,dA$$</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- s7: 理论建模 1.4 ODE构造 -->
+<div class="slide" id="s7">
+  <div class="sec-num">03</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">03 · THEORETICAL ANALYSIS</div><div class="sh-title">理论建模 · ODE 构造</div><div class="divider"></div></div>
+    <div class="two-col">
+      <div>
+        <div class="card"><div class="card-t">微元受力分析</div><ul class="sl" style="font-size:18px;">
+          <li>微元质量：$dm = \rho S\,dx$</li>
+          <li>竖直方向力平衡：$\dfrac{\partial Q}{\partial x} = \rho S\dfrac{\partial^2 y}{\partial t^2}$</li>
+        </ul></div>
+        <div style="display:flex;flex-direction:column;gap:10px;justify-content:flex-start;">
+        <img src="images/CB.png" class="slide-img" alt="bc" style="max-height:280px;">
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="card"><div class="card-t">控制方程（欧拉-伯努利梁）</div>
+          <div class="fbox">$$EI\frac{\partial^4 y}{\partial x^4} + \rho S\frac{\partial^2 y}{\partial t^2} = 0$$</div>
+        </div>
+        <div class="card"><div class="card-t">边界条件</div>
+          <div class="fbox" style="font-size:16px;text-align:left;">
+            固定端 $(x=0)$：$y=0,\;\dfrac{\partial y}{\partial x}=0$<br><br>
+            自由端 $(x=l)$：$\dfrac{\partial^2 y}{\partial x^2}=0,\;\dfrac{\partial^3 y}{\partial x^3}=0$
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- s8: 理论建模 1.5 ODE求解 -->
+<div class="slide" id="s8">
+  <div class="sec-num">03</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">03 · THEORETICAL ANALYSIS</div><div class="sh-title">理论建模 · ODE 求解与频率公式</div><div class="divider"></div></div>
+    <div>
+      <div class="card"><div class="card-t">分离变量法</div>
+        <p style="font-size:18px;line-height:2;">令 $y(x,t)=X(x)T(t)$，整理得：</p>
+        <div class="fbox" style="font-size:16px;">$$T''+\lambda T=0,\quad X^{(4)}-\lambda\frac{\rho A}{EI}X=0$$</div>
+      </div>
+      <div class="two-col">
+        <div class="card"><div class="card-t">本征值超越方程</div>
+          <div class="fbox">$$1 + \cosh(kL)\cos(kL) = 0$$</div>
+          <p style="font-size:15px;color:var(--muted);margin-top:8px;">该方程无解析解，通过数值方法求解 $\beta_n$。</p>
+        </div>
+        <div class="card"><div class="card-t">振动频率公式</div>
+          <div class="fbox">$$\omega_n = \sqrt{\frac{EI}{\rho A}}\frac{\beta_n^2}{L^2}$$</div>
+          <div class="fbox">$$f_n = \frac{\beta_n^2}{2\pi L^2}\sqrt{\frac{EI}{\rho A}}$$</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- s9: 正式实验 设计 -->
+<div class="slide" id="s9">
+  <div class="sec-num">04</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">04 · FORMAL EXPERIMENT</div><div class="sh-title">正式实验 · 实验设计</div><div class="divider"></div></div>
+    <div class="two-col">
+      <div>
+        <div class="card"><div class="card-t">实验装置</div><ul class="sl" style="font-size:18px;">
+          <li>使用螺杆台钳固定尺子</li>
+          <li>尽量清空周围物体，避免环境共振干扰</li>
+          <li>正前方录音机录音</li>
+        </ul></div>
+        <div class="card"><div class="card-t">变量控制</div><ul class="sl" style="font-size:18px;">
+          <li>改变尺子<span style="color:var(--accent)">厚度</span></li>
+          <li>改变振动部分<span style="color:var(--accent)">长度</span></li>
+          <li>固定弹性模量</li>
+          <li>使用固定拨片拨动，保证初位移相同</li>
+        </ul></div>
+      </div>
+      <div class="img-c" style="align-items:center;"><img src="images/experiment.png" class="slide-img" alt="experiment setup"></div>
+    </div>
+  </div>
+</div>
+
+<!-- s10: 正式实验 数据分析 -->
+<div class="slide" id="s10">
+  <div class="sec-num">04</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">04 · FORMAL EXPERIMENT</div><div class="sh-title">正式实验 · 数据分析流程</div><div class="divider"></div></div>
+    <div class="two-col">
+      <div>
+        <div class="card"><div class="card-t">信号处理流程</div><ul class="sl" style="font-size:18px;">
+          <li>音频信号经 <span style="color:var(--gold)">Hilbert 变换</span>提取包络，结合噪声水平自动检测振动事件</li>
+          <li>对每个片段进行去直流、加窗后通过 <span style="color:var(--gold)">FFT</span> 粗测基频</li>
+          <li>使用 <span style="color:var(--gold)">CZT</span> 在精细带宽内精确提取基频及谐波幅值</li>
+          <li>计算 <span style="color:var(--gold)">STFT</span> 用于时频分析</li>
+          <li>基于材料参数，利用理论模型计算理论模态频率</li>
+          <li>输出实验基频、谐波比及理论频率，生成可视化图表</li>
+        </ul></div>
+      </div>
+      <div class="img-c" style="align-items:center;"><img src="images/experiment.png" class="slide-img" style="max-height:380px;" alt="data analysis"></div>
+    </div>
+  </div>
+</div>
+
+
+<!-- s11: 尺子振动仿真 -->
+<div class="slide" id="s11">
+  <div class="sec-num">04</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">04 · SIMULATION</div><div class="sh-title">尺子振动动态仿真</div><div class="sh-en">Ruler Vibration Dynamic Simulation</div><div class="divider"></div></div>
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+      <div style="width:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;gap:4px;background:rgba(255,255,255,0.05);border-radius:10px;padding:4px;" id="mode-tabs">
+          <button id="mbtn-1" onclick="setSimMode(1)" style="background:var(--accent);color:#000;border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;">一阶</button>
+          <button id="mbtn-2" onclick="setSimMode(2)" style="background:transparent;color:var(--muted);border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;">二阶</button>
+          <button id="mbtn-3" onclick="setSimMode(3)" style="background:transparent;color:var(--muted);border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;">三阶</button>
+          <button id="mbtn-s" onclick="setSimMode('s')" style="background:transparent;color:var(--muted);border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;">叠加</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button id="sim-btn" onclick="simStart()" style="background:var(--accent);color:#000;border:none;border-radius:8px;padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;">▶ 开始</button>
+          <button onclick="simReset()" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;">重置</button>
+        </div>
+      </div>
+      <div class="card" style="width:100%;padding:8px 14px;">
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:150px;">
+            <label style="font-size:11px;color:var(--muted);">悬出长度 L (cm)</label>
+            <input id="sim-L" type="range" min="5" max="30" value="20" step="1" style="accent-color:var(--accent);width:130px;">
+            <span id="sim-L-val" style="font-size:12px;color:var(--accent);">20 cm</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:150px;">
+            <label style="font-size:11px;color:var(--muted);">初始偏移 A (mm)</label>
+            <input id="sim-A" type="range" min="2" max="20" value="8" step="1" style="accent-color:var(--accent);width:130px;">
+            <span id="sim-A-val" style="font-size:12px;color:var(--accent);">8 mm</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:150px;">
+            <label style="font-size:11px;color:var(--muted);">阻尼系数 ζ</label>
+            <input id="sim-zeta" type="range" min="1" max="20" value="1" step="1" style="accent-color:var(--accent);width:130px;">
+            <span id="sim-zeta-val" style="font-size:12px;color:var(--accent);">0.01</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;align-items:center;padding-top:2px;">
+            <label style="font-size:11px;color:var(--muted);">拨动</label>
+            <div style="font-size:10px;color:rgba(79,195,247,0.6);text-align:center;line-height:1.4;">拖拽梁体<br>释放振动</div>
+          </div>
+        </div>
+      </div>
+      <div style="width:100%;display:flex;gap:12px;">
+        <div style="flex:2;min-width:260px;">
+          <canvas id="sim-canvas" width="520" height="175" style="width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;display:block;cursor:ns-resize;"></canvas>
+          <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:3px;">悬臂梁振动形态 · 拖拽可拨动</div>
+        </div>
+        <div style="flex:1;min-width:170px;">
+          <canvas id="sim-wave" width="260" height="175" style="width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;display:block;"></canvas>
+          <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:3px;">自由端位移 — 时间曲线</div>
+        </div>
+      </div>
+      <div class="fbox" style="width:100%;text-align:left;font-size:12px;padding:5px 12px;">
+        <span id="sim-info" style="color:var(--accent);">f₁ = — Hz</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const E=2.5e9,rho=1200,b=0.030,h=0.001;
+  const I=b*Math.pow(h,3)/12, Ac=b*h;
+  const betaN=[1.8751,4.6941,7.8548];
+  const modeColors=['#c0392b','#1a3a6b','#27ae60'];
+  const sigmas=betaN.map(bv=>(Math.cosh(bv)+Math.cos(bv))/(Math.sinh(bv)+Math.sin(bv)));
+
+  let curMode=1, animId=null, waveData=[], t=0, running=false;
+  let pluckDrag=false, pluckAmps=[0,0,0];
+
+  function modeRaw(x,L,n){
+    const k=betaN[n]/L, kx=k*x, s=sigmas[n];
+    return (Math.cosh(kx)-Math.cos(kx))-s*(Math.sinh(kx)-Math.sin(kx));
+  }
+  function modeTip(L,n){ return modeRaw(L,L,n); }
+  function modeNorm(x,L,n){ return modeRaw(x,L,n)/modeTip(L,n); }
+
+  function calcFreq(L,n){
+    return Math.pow(betaN[n]/L,2)*Math.sqrt(E*I/(rho*Ac))/(2*Math.PI);
+  }
+
+  // Decompose tip displacement into modal amplitudes using static deflection shape
+  function decomposeStatic(tipDisp,L){
+    const N=120, dx=L/N;
+    return betaN.map((_,n)=>{
+      let num=0,den=0;
+      for(let i=0;i<=N;i++){
+        const x=i*dx, w=(i===0||i===N)?0.5:1;
+        const ys=tipDisp*(3*x*x*L-x*x*x)/(2*L*L*L);
+        const phi=modeRaw(x,L,n);
+        num+=w*ys*phi*dx; den+=w*phi*phi*dx;
+      }
+      return num/den;
+    });
+  }
+
+  function getParams(){
+    const L=parseFloat(document.getElementById('sim-L').value)/100;
+    const amp=parseFloat(document.getElementById('sim-A').value)/1000;
+    const zeta=parseFloat(document.getElementById('sim-zeta').value)/100;
+    return {L,amp,zeta};
+  }
+
+  function updateModeButtons(){
+    ['1','2','3','s'].forEach(m=>{
+      const btn=document.getElementById('mbtn-'+m);
+      const active=(m==='s'?curMode==='s':curMode===parseInt(m));
+      btn.style.background=active?'var(--accent)':'transparent';
+      btn.style.color=active?'#fff':'var(--muted)';
+    });
+  }
+
+  window.setSimMode=function(m){
+    curMode=m; updateModeButtons();
+    simReset();
+  };
+
+  function drawGrid(ctx,W,H){
+    ctx.strokeStyle='rgba(26,58,107,0.06)'; ctx.lineWidth=1;
+    for(let y=0;y<=H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    for(let x=0;x<=W;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  }
+
+  function drawWall(ctx,bx,midY){
+    ctx.fillStyle='rgba(79,195,247,0.15)';
+    ctx.fillRect(0,midY-40,bx,80);
+    ctx.strokeStyle='var(--accent)'; ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(bx,midY-40);ctx.lineTo(bx,midY+40);ctx.stroke();
+    ctx.strokeStyle='rgba(79,195,247,0.3)'; ctx.lineWidth=1;
+    for(let yy=midY-40;yy<=midY+40;yy+=10){
+      ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(bx-2,yy+8);ctx.stroke();
+    }
+  }
+
+  function drawBeamCurve(ctx,L,amps,bx,bLen,midY,scale,tNow,zeta){
+    const N=80;
+    if(curMode!=='s'){
+      const n=curMode-1;
+      const f=calcFreq(L,n), omega=2*Math.PI*f;
+      const decay=Math.exp(-zeta*omega*tNow);
+      const disp=amps[n]*decay*Math.cos(omega*tNow);
+      ctx.beginPath(); ctx.strokeStyle=modeColors[n]; ctx.lineWidth=3;
+      ctx.shadowColor=modeColors[n]; ctx.shadowBlur=7;
+      for(let i=0;i<=N;i++){
+        const xi=(i/N)*L;
+        const px=bx+(xi/L)*bLen;
+        const py=midY-disp*modeNorm(xi,L,n)*scale;
+        i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+      }
+      ctx.stroke(); ctx.shadowBlur=0;
+      // tip dot
+      const tipY=midY-disp*scale;
+      ctx.beginPath();ctx.arc(bx+bLen,tipY,5,0,2*Math.PI);
+      ctx.fillStyle=modeColors[n];ctx.fill();
+      return disp;
+    } else {
+      // Superposition: draw each mode faintly, then sum
+      let totalDisp=new Array(N+1).fill(0);
+      betaN.forEach((_,n)=>{
+        const f=calcFreq(L,n), omega=2*Math.PI*f;
+        const decay=Math.exp(-zeta*omega*tNow);
+        const disp=amps[n]*decay*Math.cos(omega*tNow);
+        // faint individual mode
+        ctx.beginPath(); ctx.strokeStyle=modeColors[n]+'55'; ctx.lineWidth=1.5;
+        for(let i=0;i<=N;i++){
+          const xi=(i/N)*L;
+          const px=bx+(xi/L)*bLen;
+          const py=midY-disp*modeNorm(xi,L,n)*scale;
+          i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+          totalDisp[i]+=disp*modeNorm(xi,L,n);
+        }
+        ctx.stroke();
+      });
+      // bright sum
+      ctx.beginPath(); ctx.strokeStyle='#f39c12'; ctx.lineWidth=2.5;
+      ctx.shadowColor='#f39c12'; ctx.shadowBlur=6;
+      for(let i=0;i<=N;i++){
+        const px=bx+(i/N)*bLen;
+        const py=midY-totalDisp[i]*scale;
+        i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+      }
+      ctx.stroke(); ctx.shadowBlur=0;
+      const tipTotal=totalDisp[N];
+      ctx.beginPath();ctx.arc(bx+bLen,midY-tipTotal*scale,5,0,2*Math.PI);
+      ctx.fillStyle='#f39c12';ctx.fill();
+      return tipTotal;
+    }
+  }
+
+  function drawBeam(canvas,L,amps,zeta,tNow){
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    drawGrid(ctx,W,H);
+    const bx=60,bLen=W-90,midY=H/2;
+    // equilibrium line
+    ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(bx,midY);ctx.lineTo(bx+bLen,midY);ctx.stroke();
+    ctx.setLineDash([]);
+    drawWall(ctx,bx,midY);
+    const maxAmp=Math.max(...amps.map(Math.abs),1e-9);
+    const scale=(H*0.38)/maxAmp;
+    const tipDisp=drawBeamCurve(ctx,L,amps,bx,bLen,midY,scale,tNow,zeta);
+    // labels
+    ctx.fillStyle='rgba(120,144,156,0.7)'; ctx.font='10px Inter,sans-serif';
+    ctx.fillText('固定端',4,midY-42);
+    ctx.fillText('L='+Math.round(L*100)+'cm',bx+bLen/2-18,H-5);
+    return tipDisp;
+  }
+
+  function drawWave(canvas,waveArr){
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(26,58,107,0.06)'; ctx.lineWidth=1;
+    for(let y=0;y<=H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.setLineDash([3,3]); ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+    ctx.setLineDash([]);
+    if(waveArr.length<2)return;
+    const maxA=Math.max(...waveArr.map(Math.abs),1e-9);
+    const sc=(H*0.42)/maxA;
+    const color=curMode==='s'?'#f39c12':modeColors[curMode-1];
+    ctx.beginPath(); ctx.strokeStyle=color; ctx.lineWidth=2;
+    ctx.shadowColor=color; ctx.shadowBlur=4;
+    waveArr.forEach((v,i)=>{
+      const px=(i/(waveArr.length-1))*W, py=H/2-v*sc;
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    });
+    ctx.stroke(); ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(120,144,156,0.7)'; ctx.font='10px Inter,sans-serif';
+    ctx.fillText('时间 →',W-44,H-4);
+  }
+
+  function updateInfo(L){
+    const freqs=betaN.map((_,n)=>calcFreq(L,n));
+    let html='';
+    if(curMode!=='s'){
+      const n=curMode-1;
+      html=`<span style="color:${modeColors[n]};font-weight:600;">${['一','二','三'][n]}阶</span>&nbsp;`+
+           `f<sub>${n+1}</sub> = ${freqs[n].toFixed(1)} Hz &nbsp;`+
+           `T = ${(1000/freqs[n]).toFixed(1)} ms &nbsp;`+
+           `<span style="color:var(--muted);">β<sub>${n+1}</sub>L = ${betaN[n]}</span>`;
+    } else {
+      html=freqs.map((f,n)=>`<span style="color:${modeColors[n]};">f<sub>${n+1}</sub>=${f.toFixed(1)}Hz</span>`).join(' &nbsp; ');
+    }
+    document.getElementById('sim-info').innerHTML=html;
+  }
+
+  function getAmps(){
+    const {amp}=getParams();
+    if(curMode!=='s') return betaN.map((_,n)=>n===curMode-1?amp:0);
+    // superposition: use pluckAmps if set, else default ratios
+    const sum=pluckAmps.reduce((a,b)=>a+Math.abs(b),0);
+    if(sum>1e-9) return [...pluckAmps];
+    return [amp, amp*0.3, amp*0.1];
+  }
+
+  window.simStart=function(){
+    if(running){cancelAnimationFrame(animId);running=false;document.getElementById('sim-btn').textContent='▶ 开始';return;}
+    running=true; document.getElementById('sim-btn').textContent='⏸ 暂停';
+    t=0; waveData=[];
+    const canvas=document.getElementById('sim-canvas');
+    const waveCanvas=document.getElementById('sim-wave');
+    let lastTime=null;
+    function frame(ts){
+      if(!running)return;
+      if(lastTime===null)lastTime=ts;
+      const dt=Math.min((ts-lastTime)/1000,0.05); lastTime=ts; t+=dt;
+      const {L,zeta}=getParams();
+      updateInfo(L);
+      const amps=getAmps();
+      const tipDisp=drawBeam(canvas,L,amps,zeta,t);
+      waveData.push(tipDisp);
+      if(waveData.length>300)waveData.shift();
+      drawWave(waveCanvas,waveData);
+      animId=requestAnimationFrame(frame);
+    }
+    animId=requestAnimationFrame(frame);
+  };
+
+  window.simReset=function(){
+    if(running){cancelAnimationFrame(animId);running=false;document.getElementById('sim-btn').textContent='▶ 开始';}
+    t=0; waveData=[]; pluckAmps=[0,0,0];
+    const {L,amp,zeta}=getParams();
+    const amps=getAmps();
+    drawBeam(document.getElementById('sim-canvas'),L,amps,zeta,0);
+    drawWave(document.getElementById('sim-wave'),[]);
+    updateInfo(L);
+  };
+
+  // Pluck interaction
+  function setupPluck(){
+    const canvas=document.getElementById('sim-canvas');
+    let dragStartY=null, dragAmp=0;
+
+    function getCanvasY(e){
+      const rect=canvas.getBoundingClientRect();
+      const clientY=e.touches?e.touches[0].clientY:e.clientY;
+      return (clientY-rect.top)*(canvas.height/rect.height);
+    }
+
+    function onDown(e){
+      if(running)return;
+      e.preventDefault();
+      dragStartY=getCanvasY(e);
+      pluckDrag=true;
+    }
+    function onMove(e){
+      if(!pluckDrag)return;
+      e.preventDefault();
+      const {L,amp,zeta}=getParams();
+      const midY=canvas.height/2;
+      const pixelDisp=midY-getCanvasY(e);
+      const maxPx=canvas.height*0.38;
+      dragAmp=pixelDisp/maxPx*amp;
+      // draw static pluck shape
+      let amps;
+      if(curMode!=='s'){
+        amps=betaN.map((_,n)=>n===curMode-1?dragAmp:0);
+      } else {
+        amps=decomposeStatic(dragAmp,L);
+      }
+      drawBeam(canvas,L,amps,zeta,0);
+    }
+    function onUp(e){
+      if(!pluckDrag)return;
+      pluckDrag=false;
+      if(Math.abs(dragAmp)<1e-5)return;
+      const {L}=getParams();
+      if(curMode!=='s'){
+        pluckAmps=betaN.map((_,n)=>n===curMode-1?dragAmp:0);
+      } else {
+        pluckAmps=decomposeStatic(dragAmp,L);
+      }
+      // auto-start
+      if(!running) simStart();
+    }
+    canvas.addEventListener('mousedown',onDown);
+    window.addEventListener('mousemove',onMove);
+    window.addEventListener('mouseup',onUp);
+    canvas.addEventListener('touchstart',onDown,{passive:false});
+    window.addEventListener('touchmove',onMove,{passive:false});
+    window.addEventListener('touchend',onUp);
+  }
+
+  // Slider listeners
+  ['sim-L','sim-A','sim-zeta'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',function(){
+      const v=parseFloat(this.value);
+      if(id==='sim-L') document.getElementById('sim-L-val').textContent=v+' cm';
+      else if(id==='sim-A') document.getElementById('sim-A-val').textContent=v+' mm';
+      else document.getElementById('sim-zeta-val').textContent=(v/100).toFixed(2);
+      if(!running){
+        const {L,amp,zeta}=getParams();
+        const amps=getAmps();
+        drawBeam(document.getElementById('sim-canvas'),L,amps,zeta,0);
+        updateInfo(L);
+      }
+    });
+  });
+
+  setTimeout(function(){
+    updateModeButtons();
+    setupPluck();
+    const {L,amp,zeta}=getParams();
+    const amps=getAmps();
+    drawBeam(document.getElementById('sim-canvas'),L,amps,zeta,0);
+    updateInfo(L);
+  },200);
+})();
+</script>
+
+<!-- s11t: 尺子扭转振动仿真 -->
+<div class="slide" id="s11t">
+  <div class="sec-num">04</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">04 · SIMULATION</div><div class="sh-title">尺子扭转振动仿真</div><div class="sh-en">Torsional Vibration Simulation</div><div class="divider"></div></div>
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+      <div style="width:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;gap:4px;background:rgba(255,255,255,0.05);border-radius:10px;padding:4px;">
+          <button id="tmbtn-1" onclick="setTorMode(1)" style="background:var(--accent);color:#fff;border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;">一阶</button>
+          <button id="tmbtn-2" onclick="setTorMode(2)" style="background:transparent;color:var(--muted);border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;">二阶</button>
+          <button id="tmbtn-3" onclick="setTorMode(3)" style="background:transparent;color:var(--muted);border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;">三阶</button>
+          <button id="tmbtn-s" onclick="setTorMode('s')" style="background:transparent;color:var(--muted);border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;">叠加</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button id="tor-btn" onclick="torStart()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;">▶ 开始</button>
+          <button onclick="torReset()" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;">重置</button>
+        </div>
+      </div>
+      <div class="card" style="width:100%;padding:8px 14px;">
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:150px;">
+            <label style="font-size:11px;color:var(--muted);">悬出长度 L (cm)</label>
+            <input id="tor-L" type="range" min="5" max="30" value="20" step="1" style="accent-color:var(--accent);width:130px;">
+            <span id="tor-L-val" style="font-size:12px;color:var(--accent);">20 cm</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:150px;">
+            <label style="font-size:11px;color:var(--muted);">初始扭角 θ₀ (°)</label>
+            <input id="tor-A" type="range" min="2" max="45" value="40" step="1" style="accent-color:var(--accent);width:130px;">
+            <span id="tor-A-val" style="font-size:12px;color:var(--accent);">40°</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:150px;">
+            <label style="font-size:11px;color:var(--muted);">阻尼系数 ζ</label>
+            <input id="tor-zeta" type="range" min="1" max="20" value="1" step="1" style="accent-color:var(--accent);width:130px;">
+            <span id="tor-zeta-val" style="font-size:12px;color:var(--accent);">0.01</span>
+          </div>
+        </div>
+      </div>
+      <div style="width:100%;display:flex;gap:12px;">
+        <div style="flex:2;min-width:260px;">
+          <canvas id="tor-canvas" width="520" height="175" style="width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;display:block;"></canvas>
+          <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:3px;">悬臂梁扭转形态（3D 斜视图）</div>
+        </div>
+        <div style="flex:1;min-width:170px;">
+          <canvas id="tor-wave" width="260" height="175" style="width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;display:block;"></canvas>
+          <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:3px;">自由端扭角 — 时间曲线</div>
+        </div>
+      </div>
+      <div class="fbox" style="width:100%;text-align:left;font-size:12px;padding:5px 12px;">
+        <span id="tor-info" style="color:var(--accent);">f₁ = — Hz</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const E=2.5e9,rho=1200,b=0.030,h=0.001,nu=0.3;
+  const G=E/(2*(1+nu));
+  const Jt=b*h*h*h/3;
+  const Ip=b*h*(b*b+h*h)/12;
+  const cTor=Math.sqrt(G*Jt/(rho*Ip));
+  const torColors=['#c0392b','#1a3a6b','#27ae60'];
+
+  let torMode=1,torAnimId=null,torWaveData=[],torT=0,torRunning=false;
+
+  function torFreq(L,n){ return (2*n-1)*cTor/(4*L); }
+  function torShape(x,L,n){ return Math.sin((2*n-1)*Math.PI*x/(2*L)); }
+
+  function getTorParams(){
+    const L=parseFloat(document.getElementById('tor-L').value)/100;
+    const amp=parseFloat(document.getElementById('tor-A').value)*Math.PI/180;
+    const zeta=parseFloat(document.getElementById('tor-zeta').value)/100;
+    return {L,amp,zeta};
+  }
+
+  function updateTorButtons(){
+    ['1','2','3','s'].forEach(m=>{
+      const btn=document.getElementById('tmbtn-'+m);
+      const active=(m==='s'?torMode==='s':torMode===parseInt(m));
+      btn.style.background=active?'var(--accent)':'transparent';
+      btn.style.color=active?'#fff':'var(--muted)';
+    });
+  }
+
+  window.setTorMode=function(m){ torMode=m; updateTorButtons(); torReset(); };
+
+  function getTorAmps(amp){
+    if(torMode!=='s') return [0,1,2].map(n=>n===torMode-1?amp:0);
+    return [amp,amp*0.4,amp*0.15];
+  }
+
+  function drawTorBeam(canvas,L,amps,zeta,tNow){
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(26,58,107,0.06)'; ctx.lineWidth=1;
+    for(let y=0;y<=H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    for(let x=0;x<=W;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+
+    const bx=60,bLen=W-90,midY=H/2;
+    const HW=38,HT=10,al=25*Math.PI/180;
+
+    // wall
+    ctx.fillStyle='rgba(79,195,247,0.15)'; ctx.fillRect(0,midY-40,bx,80);
+    ctx.strokeStyle='var(--accent)'; ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(bx,midY-40);ctx.lineTo(bx,midY+40);ctx.stroke();
+    ctx.strokeStyle='rgba(79,195,247,0.3)'; ctx.lineWidth=1;
+    for(let yy=midY-40;yy<=midY+40;yy+=10){ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(bx-2,yy+8);ctx.stroke();}
+
+    const N=60;
+    const topX=[],topY=[],botX=[],botY=[];
+    let tipTheta=0;
+
+    for(let i=0;i<=N;i++){
+      const xi=(i/N)*L;
+      const px=bx+(xi/L)*bLen;
+      let theta=0;
+      if(torMode!=='s'){
+        const n=torMode-1,f=torFreq(L,n+1),omega=2*Math.PI*f;
+        theta=amps[n]*Math.exp(-zeta*omega*tNow)*Math.cos(omega*tNow)*torShape(xi,L,n+1);
+      } else {
+        for(let n=0;n<3;n++){
+          const f=torFreq(L,n+1),omega=2*Math.PI*f;
+          theta+=amps[n]*Math.exp(-zeta*omega*tNow)*Math.cos(omega*tNow)*torShape(xi,L,n+1);
+        }
+      }
+      if(i===N) tipTheta=theta;
+      topX.push(px+HW*Math.cos(theta)*Math.cos(al));
+      topY.push(midY-HW*Math.cos(theta)*Math.sin(al)-HT*Math.sin(theta));
+      botX.push(px-HW*Math.cos(theta)*Math.cos(al));
+      botY.push(midY+HW*Math.cos(theta)*Math.sin(al)+HT*Math.sin(theta));
+    }
+
+    // fill ribbon quads
+    for(let i=0;i<N;i++){
+      ctx.beginPath();
+      ctx.moveTo(topX[i],topY[i]);ctx.lineTo(topX[i+1],topY[i+1]);
+      ctx.lineTo(botX[i+1],botY[i+1]);ctx.lineTo(botX[i],botY[i]);
+      ctx.closePath();
+      const col=torMode==='s'?'#f39c12':torColors[torMode-1];
+      ctx.fillStyle=col+'22'; ctx.fill();
+    }
+
+    // top edge
+    const col=torMode==='s'?'#f39c12':torColors[torMode-1];
+    ctx.beginPath(); ctx.strokeStyle=col; ctx.lineWidth=2;
+    ctx.shadowColor=col; ctx.shadowBlur=5;
+    topX.forEach((x,i)=>i===0?ctx.moveTo(x,topY[i]):ctx.lineTo(x,topY[i]));
+    ctx.stroke();
+    // bottom edge
+    ctx.beginPath(); ctx.strokeStyle=col+'99'; ctx.lineWidth=1.5; ctx.shadowBlur=0;
+    botX.forEach((x,i)=>i===0?ctx.moveTo(x,botY[i]):ctx.lineTo(x,botY[i]));
+    ctx.stroke();
+
+    // cross-section lines every 8 steps
+    ctx.strokeStyle=col+'66'; ctx.lineWidth=1; ctx.shadowBlur=0;
+    for(let i=0;i<=N;i+=8){
+      ctx.beginPath();ctx.moveTo(topX[i],topY[i]);ctx.lineTo(botX[i],botY[i]);ctx.stroke();
+    }
+
+    // tip dot
+    ctx.beginPath();ctx.arc(topX[N],topY[N],4,0,2*Math.PI);
+    ctx.fillStyle=col;ctx.fill();
+
+    ctx.fillStyle='rgba(120,144,156,0.7)'; ctx.font='10px Inter,sans-serif';
+    ctx.fillText('固定端',4,midY-42);
+    ctx.fillText('L='+Math.round(L*100)+'cm',bx+bLen/2-18,H-5);
+    return tipTheta;
+  }
+
+  function drawTorWave(canvas,waveArr,col){
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(26,58,107,0.06)'; ctx.lineWidth=1;
+    for(let y=0;y<=H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.setLineDash([3,3]); ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+    ctx.setLineDash([]);
+    if(waveArr.length<2)return;
+    const maxA=Math.max(...waveArr.map(Math.abs),1e-9);
+    const sc=(H*0.42)/maxA;
+    ctx.beginPath(); ctx.strokeStyle=col; ctx.lineWidth=2;
+    ctx.shadowColor=col; ctx.shadowBlur=4;
+    waveArr.forEach((v,i)=>{
+      const px=(i/(waveArr.length-1))*W,py=H/2-v*sc;
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    });
+    ctx.stroke(); ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(120,144,156,0.7)'; ctx.font='10px Inter,sans-serif';
+    ctx.fillText('时间 →',W-44,H-4);
+  }
+
+  function updateTorInfo(L){
+    const col=torMode==='s'?'#f39c12':torColors[torMode-1];
+    let html='';
+    if(torMode!=='s'){
+      const n=torMode-1,f=torFreq(L,n+1);
+      html=`<span style="color:${col};font-weight:600;">${['一','二','三'][n]}阶扭转</span>&nbsp;`+
+           `f<sub>${n+1}</sub> = ${f.toFixed(1)} Hz &nbsp;`+
+           `T = ${(1000/f).toFixed(2)} ms &nbsp;`+
+           `<span style="color:var(--muted);">φ = sin((${2*(n+1)-1})πx/2L)</span>`;
+    } else {
+      html=[1,2,3].map((n,i)=>`<span style="color:${torColors[i]};">f<sub>${n}</sub>=${torFreq(L,n).toFixed(1)}Hz</span>`).join(' &nbsp; ');
+    }
+    document.getElementById('tor-info').innerHTML=html;
+  }
+
+  window.torStart=function(){
+    if(torRunning){cancelAnimationFrame(torAnimId);torRunning=false;document.getElementById('tor-btn').textContent='▶ 开始';return;}
+    torRunning=true; document.getElementById('tor-btn').textContent='⏸ 暂停';
+    torT=0; torWaveData=[];
+    const canvas=document.getElementById('tor-canvas');
+    const waveCanvas=document.getElementById('tor-wave');
+    let lastTime=null;
+    function frame(ts){
+      if(!torRunning)return;
+      if(lastTime===null)lastTime=ts;
+      const dt=Math.min((ts-lastTime)/1000,0.05)*0.3; lastTime=ts; torT+=dt;
+      const {L,amp,zeta}=getTorParams();
+      const amps=getTorAmps(amp);
+      const col=torMode==='s'?'#f39c12':torColors[torMode-1];
+      updateTorInfo(L);
+      const tip=drawTorBeam(canvas,L,amps,zeta,torT);
+      torWaveData.push(tip);
+      if(torWaveData.length>300)torWaveData.shift();
+      drawTorWave(waveCanvas,torWaveData,col);
+      torAnimId=requestAnimationFrame(frame);
+    }
+    torAnimId=requestAnimationFrame(frame);
+  };
+
+  window.torReset=function(){
+    if(torRunning){cancelAnimationFrame(torAnimId);torRunning=false;document.getElementById('tor-btn').textContent='▶ 开始';}
+    torT=0; torWaveData=[];
+    const {L,amp,zeta}=getTorParams();
+    const amps=getTorAmps(amp);
+    const col=torMode==='s'?'#f39c12':torColors[torMode-1];
+    drawTorBeam(document.getElementById('tor-canvas'),L,amps,zeta,0);
+    drawTorWave(document.getElementById('tor-wave'),[],col);
+    updateTorInfo(L);
+  };
+
+  ['tor-L','tor-A','tor-zeta'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',function(){
+      const v=parseFloat(this.value);
+      if(id==='tor-L') document.getElementById('tor-L-val').textContent=v+' cm';
+      else if(id==='tor-A') document.getElementById('tor-A-val').textContent=v+'°';
+      else document.getElementById('tor-zeta-val').textContent=(v/100).toFixed(2);
+      if(!torRunning){
+        const {L,amp,zeta}=getTorParams();
+        drawTorBeam(document.getElementById('tor-canvas'),L,getTorAmps(amp),zeta,0);
+        updateTorInfo(L);
+      }
+    });
+  });
+
+  setTimeout(function(){
+    updateTorButtons();
+    const {L,amp,zeta}=getTorParams();
+    drawTorBeam(document.getElementById('tor-canvas'),L,getTorAmps(amp),zeta,0);
+    updateTorInfo(L);
+  },300);
+})();
+</script>
+
+<!-- s11ax: 尺子纵向伸缩振动仿真 -->
+<div class="slide" id="s11ax">
+  <div class="sec-num">04</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">04 · SIMULATION</div><div class="sh-title">尺子纵向伸缩振动仿真</div><div class="sh-en">Longitudinal (Axial) Vibration · Top View</div><div class="divider"></div></div>
+    <div style="width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;">
+      <div style="width:100%;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;gap:4px;background:rgba(255,255,255,0.05);border-radius:10px;padding:4px;">
+          <button id="axbtn-1" onclick="setAxMode(1)" style="background:var(--accent);color:#fff;border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;">一阶</button>
+          <button id="axbtn-2" onclick="setAxMode(2)" style="background:transparent;color:var(--muted);border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;">二阶</button>
+          <button id="axbtn-3" onclick="setAxMode(3)" style="background:transparent;color:var(--muted);border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;">三阶</button>
+          <button id="axbtn-s" onclick="setAxMode('s')" style="background:transparent;color:var(--muted);border:none;border-radius:7px;padding:5px 13px;font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;">叠加</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button id="ax-btn" onclick="axStart()" style="background:var(--accent);color:#fff;border:none;border-radius:8px;padding:6px 16px;font-size:12px;font-weight:600;cursor:pointer;">▶ 开始</button>
+          <button onclick="axReset()" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;">重置</button>
+        </div>
+      </div>
+      <div class="card" style="width:100%;padding:8px 14px;">
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;">
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:150px;">
+            <label style="font-size:11px;color:var(--muted);">悬出长度 L (cm)</label>
+            <input id="ax-L" type="range" min="5" max="30" value="20" step="1" style="accent-color:var(--accent);width:130px;">
+            <span id="ax-L-val" style="font-size:12px;color:var(--accent);">20 cm</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:150px;">
+            <label style="font-size:11px;color:var(--muted);">初始位移 u₀ (mm)</label>
+            <input id="ax-A" type="range" min="1" max="20" value="8" step="1" style="accent-color:var(--accent);width:130px;">
+            <span id="ax-A-val" style="font-size:12px;color:var(--accent);">8 mm</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:150px;">
+            <label style="font-size:11px;color:var(--muted);">阻尼系数 ζ</label>
+            <input id="ax-zeta" type="range" min="1" max="20" value="1" step="1" style="accent-color:var(--accent);width:130px;">
+            <span id="ax-zeta-val" style="font-size:12px;color:var(--accent);">0.01</span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:3px;min-width:120px;">
+            <label style="font-size:11px;color:var(--muted);">应变放大</label>
+            <input id="ax-strain" type="range" min="1" max="20" value="8" step="1" style="accent-color:var(--accent);width:110px;">
+            <span id="ax-strain-val" style="font-size:12px;color:var(--accent);">×8</span>
+          </div>
+        </div>
+      </div>
+      <div style="width:100%;display:flex;gap:12px;">
+        <div style="flex:2;min-width:260px;">
+          <canvas id="ax-canvas" width="520" height="175" style="width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;display:block;"></canvas>
+          <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:3px;">俯视图 · 颜色 = 应变（蓝压缩 / 红拉伸）</div>
+        </div>
+        <div style="flex:1;min-width:170px;">
+          <canvas id="ax-wave" width="260" height="175" style="width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:10px;display:block;"></canvas>
+          <div style="text-align:center;font-size:10px;color:var(--muted);margin-top:3px;">自由端位移 — 时间曲线</div>
+        </div>
+      </div>
+      <div class="fbox" style="width:100%;text-align:left;font-size:12px;padding:5px 12px;">
+        <span id="ax-info" style="color:var(--accent);">f₁ = — Hz</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // Longitudinal vibration of a cantilever bar (fixed-free)
+  // c_ax = sqrt(E/rho), mode shapes: phi_n(x)=sin((2n-1)*pi*x/(2L))
+  // freq: fn = (2n-1)*c_ax/(4L)
+  const E=2.5e9, rho=1200;
+  const cAx=Math.sqrt(E/rho);  // ~1443 m/s for plastic
+  const axColors=['#c0392b','#1a3a6b','#27ae60'];
+
+  let axMode=1, axAnimId=null, axWaveData=[], axT=0, axRunning=false;
+
+  function axFreq(L,n){ return (2*n-1)*cAx/(4*L); }
+  function axShape(x,L,n){ return Math.sin((2*n-1)*Math.PI*x/(2*L)); }
+  // strain = du/dx = (2n-1)*pi/(2L) * cos((2n-1)*pi*x/(2L))
+  function axStrain(x,L,n){ return (2*n-1)*Math.PI/(2*L)*Math.cos((2*n-1)*Math.PI*x/(2*L)); }
+
+  function getAxParams(){
+    const L=parseFloat(document.getElementById('ax-L').value)/100;
+    const amp=parseFloat(document.getElementById('ax-A').value)/1000;
+    const zeta=parseFloat(document.getElementById('ax-zeta').value)/100;
+    const strainScale=parseFloat(document.getElementById('ax-strain').value);
+    return {L,amp,zeta,strainScale};
+  }
+
+  function updateAxButtons(){
+    ['1','2','3','s'].forEach(m=>{
+      const btn=document.getElementById('axbtn-'+m);
+      const active=(m==='s'?axMode==='s':axMode===parseInt(m));
+      btn.style.background=active?'var(--accent)':'transparent';
+      btn.style.color=active?'#fff':'var(--muted)';
+    });
+  }
+
+  window.setAxMode=function(m){ axMode=m; updateAxButtons(); axReset(); };
+
+  function getAxAmps(amp){
+    if(axMode!=='s') return [0,1,2].map(n=>n===axMode-1?amp:0);
+    return [amp,amp*0.5,amp*0.25];
+  }
+
+  // Map strain value to RGBA color: muted blue(compress) <-> neutral <-> muted red(tension)
+  function strainColor(s,maxS){
+    const t=Math.max(-1,Math.min(1,s/maxS));
+    if(t>=0){
+      const r=Math.round(200*(1-t)+200*t), g=Math.round(200*(1-t)+70*t), b=Math.round(200*(1-t)+70*t);
+      return `rgba(${r},${g},${b},${(0.38+0.27*t).toFixed(2)})`;
+    } else {
+      const u=-t;
+      const r=Math.round(200*(1-u)+70*u), g=Math.round(200*(1-u)+70*u), b=Math.round(200*(1-u)+200*u);
+      return `rgba(${r},${g},${b},${(0.38+0.27*u).toFixed(2)})`;
+    }
+  }
+
+  function drawAxBeam(canvas,L,amps,zeta,tNow,strainScale){
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(26,58,107,0.06)'; ctx.lineWidth=1;
+    for(let y=0;y<=H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    for(let x=0;x<=W;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+
+    const bx=60, bLen=W-90, midY=H/2;
+    const rulerH=36; // visual height of ruler in pixels (top view width)
+
+    // wall
+    ctx.fillStyle='rgba(79,195,247,0.15)'; ctx.fillRect(0,midY-40,bx,80);
+    ctx.strokeStyle='var(--accent)'; ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(bx,midY-40);ctx.lineTo(bx,midY+40);ctx.stroke();
+    ctx.strokeStyle='rgba(79,195,247,0.3)'; ctx.lineWidth=1;
+    for(let yy=midY-40;yy<=midY+40;yy+=10){ctx.beginPath();ctx.moveTo(0,yy);ctx.lineTo(bx-2,yy+8);ctx.stroke();}
+
+    const N=80;
+    // Compute displacement and strain at each segment
+    const uArr=[], strainArr=[];
+    for(let i=0;i<=N;i++){
+      const xi=(i/N)*L;
+      let u=0, eps=0;
+      if(axMode!=='s'){
+        const n=axMode-1, f=axFreq(L,n+1), omega=2*Math.PI*f;
+        const decay=Math.exp(-zeta*omega*tNow);
+        const cosTerm=decay*Math.cos(omega*tNow);
+        u=amps[n]*cosTerm*axShape(xi,L,n+1);
+        eps=amps[n]*cosTerm*axStrain(xi,L,n+1);
+      } else {
+        for(let n=0;n<3;n++){
+          const f=axFreq(L,n+1), omega=2*Math.PI*f;
+          const decay=Math.exp(-zeta*omega*tNow);
+          const cosTerm=decay*Math.cos(omega*tNow);
+          u+=amps[n]*cosTerm*axShape(xi,L,n+1);
+          eps+=amps[n]*cosTerm*axStrain(xi,L,n+1);
+        }
+      }
+      uArr.push(u);
+      strainArr.push(eps);
+    }
+
+    // Max strain for color normalization
+    const maxStrain=Math.max(...strainArr.map(Math.abs),1e-12)*strainScale;
+
+    // Draw ruler as colored segments (top view)
+    const dispScale=bLen/L; // pixels per meter
+    for(let i=0;i<N;i++){
+      const xi0=(i/N)*L, xi1=((i+1)/N)*L;
+      const u0=uArr[i], u1=uArr[i+1];
+      const eps=(strainArr[i]+strainArr[i+1])/2;
+      // screen x positions with displacement
+      const px0=bx+xi0*dispScale+u0*dispScale;
+      const px1=bx+xi1*dispScale+u1*dispScale;
+      ctx.fillStyle=strainColor(eps*strainScale,maxStrain);
+      ctx.fillRect(px0, midY-rulerH/2, px1-px0+0.5, rulerH);
+    }
+
+    // Ruler outline
+    const px0=bx+uArr[0]*dispScale;
+    const pxN=bx+L*dispScale+uArr[N]*dispScale;
+    ctx.strokeStyle='rgba(26,58,107,0.45)'; ctx.lineWidth=1.5;
+    ctx.strokeRect(px0, midY-rulerH/2, pxN-px0, rulerH);
+
+    // Equilibrium dashed line
+    ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(255,255,255,0.1)'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(bx,midY);ctx.lineTo(bx+bLen,midY);ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Color legend
+    const lgX=W-55, lgY=8, lgW=48, lgH=10;
+    const grad=ctx.createLinearGradient(lgX,0,lgX+lgW,0);
+    grad.addColorStop(0,'rgba(70,70,200,0.65)');
+    grad.addColorStop(0.5,'rgba(200,200,200,0.4)');
+    grad.addColorStop(1,'rgba(200,70,70,0.65)');
+    ctx.fillStyle=grad; ctx.fillRect(lgX,lgY,lgW,lgH);
+    ctx.strokeStyle='rgba(200,208,220,0.4)'; ctx.lineWidth=1; ctx.strokeRect(lgX,lgY,lgW,lgH);
+    ctx.fillStyle='rgba(120,144,156,0.8)'; ctx.font='9px Inter,sans-serif';
+    ctx.fillText('压',lgX-12,lgY+9); ctx.fillText('拉',lgX+lgW+2,lgY+9);
+
+    ctx.fillStyle='rgba(120,144,156,0.7)'; ctx.font='10px Inter,sans-serif';
+    ctx.fillText('固定端',4,midY-rulerH/2-4);
+    ctx.fillText('L='+Math.round(L*100)+'cm',bx+bLen/2-18,H-5);
+
+    return uArr[N];
+  }
+
+  function drawAxWave(canvas,waveArr){
+    const ctx=canvas.getContext('2d');
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(26,58,107,0.06)'; ctx.lineWidth=1;
+    for(let y=0;y<=H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    ctx.setLineDash([3,3]); ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+    ctx.setLineDash([]);
+    if(waveArr.length<2)return;
+    const maxA=Math.max(...waveArr.map(Math.abs),1e-9);
+    const sc=(H*0.42)/maxA;
+    const col=axMode==='s'?'#f39c12':axColors[axMode-1];
+    ctx.beginPath(); ctx.strokeStyle=col; ctx.lineWidth=2;
+    ctx.shadowColor=col; ctx.shadowBlur=4;
+    waveArr.forEach((v,i)=>{
+      const px=(i/(waveArr.length-1))*W,py=H/2-v*sc;
+      i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+    });
+    ctx.stroke(); ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(120,144,156,0.7)'; ctx.font='10px Inter,sans-serif';
+    ctx.fillText('时间 →',W-44,H-4);
+  }
+
+  function updateAxInfo(L){
+    let html='';
+    if(axMode!=='s'){
+      const n=axMode-1, f=axFreq(L,n+1);
+      const col=axColors[n];
+      html=`<span style="color:${col};font-weight:600;">${['一','二','三'][n]}阶纵振</span>&nbsp;`+
+           `f<sub>${n+1}</sub> = ${f.toFixed(1)} Hz &nbsp;`+
+           `T = ${(1000/f).toFixed(3)} ms &nbsp;`+
+           `<span style="color:var(--muted);">u = sin((${2*(n+1)-1})πx/2L)</span>`;
+    } else {
+      html=[1,2,3].map((n,i)=>`<span style="color:${axColors[i]};">f<sub>${n}</sub>=${axFreq(L,n).toFixed(1)}Hz</span>`).join(' &nbsp; ');
+    }
+    document.getElementById('ax-info').innerHTML=html;
+  }
+
+  window.axStart=function(){
+    if(axRunning){cancelAnimationFrame(axAnimId);axRunning=false;document.getElementById('ax-btn').textContent='▶ 开始';return;}
+    axRunning=true; document.getElementById('ax-btn').textContent='⏸ 暂停';
+    axT=0; axWaveData=[];
+    const canvas=document.getElementById('ax-canvas');
+    const waveCanvas=document.getElementById('ax-wave');
+    let lastTime=null;
+    function frame(ts){
+      if(!axRunning)return;
+      if(lastTime===null)lastTime=ts;
+      const dt=Math.min((ts-lastTime)/1000,0.05)*0.002; lastTime=ts; axT+=dt;
+      const {L,amp,zeta,strainScale}=getAxParams();
+      const amps=getAxAmps(amp);
+      updateAxInfo(L);
+      const tip=drawAxBeam(canvas,L,amps,zeta,axT,strainScale);
+      axWaveData.push(tip);
+      if(axWaveData.length>300)axWaveData.shift();
+      drawAxWave(waveCanvas,axWaveData);
+      axAnimId=requestAnimationFrame(frame);
+    }
+    axAnimId=requestAnimationFrame(frame);
+  };
+
+  window.axReset=function(){
+    if(axRunning){cancelAnimationFrame(axAnimId);axRunning=false;document.getElementById('ax-btn').textContent='▶ 开始';}
+    axT=0; axWaveData=[];
+    const {L,amp,zeta,strainScale}=getAxParams();
+    drawAxBeam(document.getElementById('ax-canvas'),L,getAxAmps(amp),zeta,0,strainScale);
+    drawAxWave(document.getElementById('ax-wave'),[]);
+    updateAxInfo(L);
+  };
+
+  ['ax-L','ax-A','ax-zeta','ax-strain'].forEach(id=>{
+    document.getElementById(id).addEventListener('input',function(){
+      const v=parseFloat(this.value);
+      if(id==='ax-L') document.getElementById('ax-L-val').textContent=v+' cm';
+      else if(id==='ax-A') document.getElementById('ax-A-val').textContent=v+' mm';
+      else if(id==='ax-zeta') document.getElementById('ax-zeta-val').textContent=(v/100).toFixed(2);
+      else document.getElementById('ax-strain-val').textContent='×'+v;
+      if(!axRunning){
+        const {L,amp,zeta,strainScale}=getAxParams();
+        drawAxBeam(document.getElementById('ax-canvas'),L,getAxAmps(amp),zeta,0,strainScale);
+        updateAxInfo(L);
+      }
+    });
+  });
+
+  setTimeout(function(){
+    updateAxButtons();
+    const {L,amp,zeta,strainScale}=getAxParams();
+    drawAxBeam(document.getElementById('ax-canvas'),L,getAxAmps(amp),zeta,0,strainScale);
+    updateAxInfo(L);
+  },400);
+})();
+</script>
+
+<!-- s11b: 结果与结论 -->
+<div class="slide" id="s12x">
+  <div class="sec-num">05</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">05 · RESULTS &amp; CONCLUSION</div><div class="sh-title">结果与结论</div><div class="divider"></div></div>
+    <div class="img-c" style="flex:1;align-items:center;">
+      <img src="images/FFT_123.png" class="slide-img" style="max-height:calc(100vh - 160px);max-width:100%;" alt="result2">
+    </div>
+  </div>
+</div>
+
+<!-- s12a: FFT 结果 1 -->
+<div class="slide" id="s13a">
+  <div class="sec-num">05</div>
+  <div class="sc" style="display:flex;align-items:center;justify-content:center;height:100%;">
+    <img src="images/FFT_1.png" style="max-width:100%;max-height:calc(100vh - 80px);object-fit:contain;border:1px solid var(--border);border-radius:3px;" alt="result3">
+  </div>
+</div>
+
+<!-- s12b: FFT 结果 2 -->
+<div class="slide" id="s13b">
+  <div class="sec-num">05</div>
+  <div class="sc" style="display:flex;align-items:center;justify-content:center;height:100%;">
+    <img src="images/FFT_2.png" style="max-width:100%;max-height:calc(100vh - 80px);object-fit:contain;border:1px solid var(--border);border-radius:3px;" alt="result4">
+  </div>
+</div>
+
+<!-- s12c: FFT 结果 3 -->
+<div class="slide" id="s13c">
+  <div class="sec-num">05</div>
+  <div class="sc" style="display:flex;align-items:center;justify-content:center;height:100%;">
+    <img src="images/FFT_3.png" style="max-width:100%;max-height:calc(100vh - 80px);object-fit:contain;border:1px solid var(--border);border-radius:3px;" alt="result5">
+  </div>
+</div>
+
+<!-- s13: 偏差分析 -->
+<div class="slide" id="s14">
+  <div class="sec-num">06</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">06 · DEVIATION ANALYSIS</div><div class="sh-title">偏差分析</div><div class="divider"></div></div>
+    <div>
+        <div class="card"><div class="card-t">频率偏低</div><p style="font-size:21px;line-height:2.1;">实际频率总比理论稍低，认为是<span style="color:var(--accent)">阻尼</span>造成的系统性偏差，通过拟合系数修正。</p></div>
+        <div class="card"><div class="card-t">高次谐波</div><p style="font-size:21px;line-height:2.1;">模态存在对应的高次谐波，说明声波简谐不纯。原因分析：初始激励非理想单模态，导致多模态叠加。</p></div>
+      </div>
+  </div>
+</div>
+
+<!-- s14: 延申探究 -->
+<div class="slide" id="s15">
+  <div class="sec-num">07</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">07 · EXTENDED EXPLORATION</div><div class="sh-title">延申探究</div><div class="divider"></div></div>
+    <div>
+      <div class="card" style="height:fit-content;"><div class="card-t">探究方向</div><ul class="sl" style="font-size:21px;">
+        <li>不同材料（钢、铝、塑料）对频率的影响</li>
+        <li>截面形状（矩形、圆形）对振动模态的影响</li>
+        <li>阻尼系数的实验测定与理论修正</li>
+        <li>多模态耦合现象的深入分析</li>
+      </ul></div>
+    </div>
+  </div>
+</div>
+
+<!-- s15: 总结 -->
+<div class="slide" id="s16">
+  <div class="sec-num">08</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">08 · CONCLUSION</div><div class="sh-title">总结</div><div class="divider"></div></div>
+    <div class="card"><div class="card-t">核心结论</div><ul class="sl" style="font-size:19px;">
+      <li>基于欧拉-伯努利梁理论，成功建立了尺子振动的理论模型</li>
+      <li>振动频率公式：$f_n = \dfrac{\beta_n^2}{2\pi L^2}\sqrt{\dfrac{EI}{\rho A}}$</li>
+      <li>频率与振动长度 $L$ 的平方成反比，与截面惯性矩和杨氏模量正相关</li>
+      <li>实验结果与理论预测吻合良好，偏差主要来源于阻尼效应</li>
+      <li>声音中存在高次谐波，反映了多模态激励的物理本质</li>
+    </ul></div>
+  </div>
+</div>
+
+<!-- s16: 引用文献 -->
+<div class="slide" id="s17">
+  <div class="sec-num">09</div>
+  <div class="sc">
+    <div class="sh"><div class="sh-tag">09 · REFERENCES</div><div class="sh-title">引用文献</div><div class="divider"></div></div>
+    <div class="card"><div class="card-t">参考资料</div><ul class="sl" style="font-size:17px;">
+      <li>[1] Euler, L. (1744). <em>Methodus inveniendi lineas curvas</em>. Lausanne.</li>
+      <li>[2] Bernoulli, D. (1751). Commentarii Academiae Scientiarum Imperialis Petropolitanae.</li>
+      <li>[3] Timoshenko, S. P. (1921). On the correction for shear of the differential equation for transverse vibrations of prismatic bars. <em>Philosophical Magazine</em>, 41(245), 744–746.</li>
+      <li>[4] 材料弹性模量参考数据 [1]</li>
+    </ul></div>
+  </div>
+</div>
+
+<!-- s17: 致谢 -->
+<div class="slide" id="s18">
+  <div style="text-align:center;">
+    <div class="thanks-t">谢谢各位老师！</div>
+    <div style="font-size:22px;color:var(--muted);margin-top:16px;letter-spacing:4px;">THANKS</div>
+    <div style="margin-top:48px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+      <span class="tag">唱歌尺子</span><span class="tag">The Singing Ruler</span>
+      <span class="tag">Euler-Bernoulli Beam</span><span class="tag">振动力学</span>
+    </div>
+  </div>
+</div>
+
+</div><!-- end deck -->
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const WHU_LOGO = 'images/whu-logo.png';
+slides.forEach((s, i) => {
+  const img = document.createElement('img');
+  img.src = WHU_LOGO;
+  img.className = 'whu-logo';
+  img.alt = 'Wuhan University';
+  s.appendChild(img);
+  const pn = document.createElement('div');
+  pn.className = 'page-num';
+  pn.textContent = (i + 1);
+  s.appendChild(pn);
+});
+const progress = document.getElementById('progress');
+let cur = 0;
+function update() {
+  slides.forEach((s,i) => { s.classList.remove('active','exit'); if(i===cur) s.classList.add('active'); else if(i<cur) s.classList.add('exit'); });
+  progress.style.width = ((cur+1)/slides.length*100) + '%';
+  if(window.MathJax && typeof MathJax.typesetPromise === 'function') MathJax.typesetPromise([slides[cur]]);
+}
+function go(dir) { goTo(cur+dir); }
+function goTo(n) { if(n<0||n>=slides.length) return; cur=n; update(); }
+document.addEventListener('keydown', e => {
+  if(e.key==='ArrowRight'||e.key==='ArrowDown') go(1);
+  if(e.key==='ArrowLeft'||e.key==='ArrowUp') go(-1);
+});
+update();
+</script>
+</body>
+</html>
+
+
+
+
